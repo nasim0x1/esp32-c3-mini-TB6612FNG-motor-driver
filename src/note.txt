@@ -1,0 +1,111 @@
+#include <Arduino.h>
+
+// ===== PIN CONFIG (ESP32-C3 Mini) =====
+#define STBY 4
+
+#define AIN1 5
+#define AIN2 6
+#define PWMA 7
+
+#define BIN1 8
+#define BIN2 9
+#define PWMB 10
+
+// ===== PWM CONFIG =====
+#define PWM_FREQ 2000
+#define PWM_RES 8
+
+#define CH_A 0
+#define CH_B 1
+
+// ===== SETUP PWM =====
+void setupPWM() {
+  ledcSetup(CH_A, PWM_FREQ, PWM_RES);
+  ledcSetup(CH_B, PWM_FREQ, PWM_RES);
+
+  ledcAttachPin(PWMA, CH_A);
+  ledcAttachPin(PWMB, CH_B);
+}
+
+// ===== MOTOR FUNCTIONS =====
+void motorA(int speed, bool forward) {
+  digitalWrite(AIN1, forward ? HIGH : LOW);
+  digitalWrite(AIN2, forward ? LOW : HIGH);
+  ledcWrite(CH_A, speed);
+}
+
+void motorB(int speed, bool forward) {
+  digitalWrite(BIN1, forward ? HIGH : LOW);
+  digitalWrite(BIN2, forward ? LOW : HIGH);
+  ledcWrite(CH_B, speed);
+}
+
+void forward(int speed) {
+  motorA(speed, true);
+  motorB(speed, true);
+}
+
+void backward(int speed) {
+  motorA(speed, false);
+  motorB(speed, false);
+}
+
+void left(int speed) {
+  motorA(0, true);       // stop left motor
+  motorB(speed, true);   // right motor moves
+}
+
+void right(int speed) {
+  motorA(speed, true);
+  motorB(0, true);
+}
+
+void stopMotor() {
+  ledcWrite(CH_A, 0);
+  ledcWrite(CH_B, 0);
+}
+
+// ===== SETUP =====
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(STBY, OUTPUT);
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+  pinMode(BIN1, OUTPUT);
+  pinMode(BIN2, OUTPUT);
+
+  setupPWM();
+
+  digitalWrite(STBY, HIGH); // Enable TB6612FNG
+
+  Serial.println("Motor Test Start...");
+}
+
+// ===== LOOP =====
+void loop() {
+
+  Serial.println("Forward Slow");
+  forward(100);   // slow speed
+  delay(3000);
+
+  Serial.println("Forward Fast");
+  forward(220);   // fast speed
+  delay(3000);
+
+  Serial.println("Backward");
+  backward(180);
+  delay(3000);
+
+  Serial.println("Turn Left");
+  left(200);
+  delay(3000);
+
+  Serial.println("Turn Right");
+  right(200);
+  delay(3000);
+
+  Serial.println("Stop");
+  stopMotor();
+  delay(3000);
+}
